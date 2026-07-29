@@ -1,0 +1,14 @@
+AGENTS.local.md
+.claude/settings.local.json
+.obsidian/
+/Local/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.pyc
+*.pyo
+*.pyd
+*.tmp
+*.bak
+*.log

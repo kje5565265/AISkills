@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "permissions": {
+    "allow": [
+      "Bash",
+      "PowerShell",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch",
+      "Read(//c/UE5/Proto_NAVI/Proto_NAVI/**)",
+      "Edit(//c/UE5/Proto_NAVI/Proto_NAVI/**)",
+      "Write(//c/UE5/Proto_NAVI/Proto_NAVI/**)",
+      "Read(//c/UE5/AISkills/KimodoRND/**)",
+      "Edit(//c/UE5/AISkills/KimodoRND/**)",
+      "Write(//c/UE5/AISkills/KimodoRND/**)",
+      "Read(//c/UE5/sekiroTool/**)",
+      "Edit(//c/UE5/sekiroTool/**)",
+      "Write(//c/UE5/sekiroTool/**)",
+      "Read(//c/Users/jaewoo/.claude/projects/c--UE5-AISkills-KimodoRND/**)",
+      "Edit(//c/Users/jaewoo/.claude/projects/c--UE5-AISkills-KimodoRND/**)",
+      "Write(//c/Users/jaewoo/.claude/projects/c--UE5-AISkills-KimodoRND/**)"
+    ],
+    "defaultMode": "bypassPermissions",
+    "additionalDirectories": [
+      "C:/UE5/Proto_NAVI/Proto_NAVI",
+      "C:/UE5/AISkills/KimodoRND",
+      "C:/UE5/sekiroTool",
+      "C:/Users/jaewoo/.claude/projects/c--UE5-AISkills-KimodoRND"
+    ]
+  }
+}

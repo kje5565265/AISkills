@@ -1,0 +1,10 @@
+﻿# venv311  (python 3.11.9)  frozen 2026-07-29
+bpy==5.0.1
+certifi==2026.6.17
+charset-normalizer==3.4.7
+Cython==3.2.8
+idna==3.18
+numpy==1.26.4
+requests==2.34.2
+urllib3==2.7.0
+zstandard==0.25.0

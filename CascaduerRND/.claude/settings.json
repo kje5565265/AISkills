@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(/.claude/skills/trajectory-to-casc/**)",
+      "Edit(/.claude/skills/ue-trajectory-extract/**)",
+      "Edit(/.claude/skills/casc-to-ue-import/**)"
+    ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v python >/dev/null 2>&1 && python \"$CLAUDE_PROJECT_DIR/.claude/hooks/commit-rules-reminder.py\" || true",
+            "shell": "bash"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+# 이 저장소는 문서·스크립트만 추적한다. 리소스(모델 캐시·venv·생성 클립)는 git에 넣지 않는다.
+# 디렉터리 자체가 아니라 내용물을 무시해야 아래 예외(!)가 동작한다
+/Local/*
+
+# Local/ 안에서 재현에 필요한 것만 추적
+!/Local/requirements-*.txt
+
+# 비밀값·개인 PC 경로
+/Local/hf_token.md
+AGENTS.local.md
+
+# 생성 산출물 (Local/ 밖에 실수로 떨어져도 막는다)
+*.npz
+*.bvh
+*.fbx
+*.hkx
+*.casc
+
+__pycache__/
+*.pyc
