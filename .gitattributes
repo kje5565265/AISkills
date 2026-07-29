@@ -1,0 +1,38 @@
+# Unreal Engine Binary Files
+*.uasset filter=lfs diff=lfs merge=lfs -text
+*.umap filter=lfs diff=lfs merge=lfs -text
+*.upk filter=lfs diff=lfs merge=lfs -text
+*.pdb filter=lfs diff=lfs merge=lfs -text
+# Media Files
+*.mp4 filter=lfs diff=lfs merge=lfs -text
+*.mov filter=lfs diff=lfs merge=lfs -text
+*.wav filter=lfs diff=lfs merge=lfs -text
+*.ogg filter=lfs diff=lfs merge=lfs -text
+# Large textures, models, etc.
+*.psd filter=lfs diff=lfs merge=lfs -text
+*.tga filter=lfs diff=lfs merge=lfs -text
+*.fbx filter=lfs diff=lfs merge=lfs -text
+*.dll filter=lfs diff=lfs merge=lfs -text
+
+# Shell Scripts — bash 는 CRLF 를 실행하지 못하므로 core.autocrlf 설정과 무관하게 항상 LF 로 체크아웃
+*.sh text eol=lf
+
+
+#######################################################
+# 특정 폴더 또는 파일만 정밀하게 LFS로 관리할 때 사용하세요.
+# (파일 용량과 상관없이 지정된 경로는 모두 LFS로 처리됩니다.)
+#######################################################
+
+# 1. 특정 폴더 안의 모든 파일 관리 (예: Content/Movies 폴더 전체)
+# Content/Movies/ 이 경로 아래의 모든 파일을 LFS로 처리합니다.
+# Content/Movies/** filter=lfs diff=lfs merge=lfs -text
+
+# 2. 특정 폴더 안의 특정 확장자만 관리 (예: Content/HighPoly 폴더의 .fbx만)
+# Content/HighPoly/*.fbx filter=lfs diff=lfs merge=lfs -text
+
+# 3. 딱 한 개의 특정 파일만 관리 (파일명과 경로를 정확히 기입)
+# 예: 특정 대용량 데이터 파일
+# Source/ThirdParty/HugeLibrary.dll filter=lfs diff=lfs merge=lfs -text
+
+# 4. 파일 이름에 특정 단어가 들어가는 경우 (예: 이름에 _HighRes 가 들어가는 모든 tga)
+# */*_HighRes.tga filter=lfs diff=lfs merge=lfs -text

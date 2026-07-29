@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proto_NAVI | Build Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #111827;
+            --bg-card: #1a2236;
+            --bg-card-hover: #1f2b42;
+            --bg-input: #0f1629;
+            --border: #1e2d4a;
+            --border-light: #2a3a5c;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --text-muted: #475569;
+            --accent-blue: #3b82f6;
+            --accent-blue-glow: rgba(59, 130, 246, 0.3);
+            --accent-green: #22c55e;
+            --accent-green-glow: rgba(34, 197, 94, 0.2);
+            --accent-red: #ef4444;
+            --accent-red-glow: rgba(239, 68, 68, 0.2);
+            --accent-orange: #f59e0b;
+            --accent-orange-glow: rgba(245, 158, 11, 0.2);
+            --accent-purple: #a855f7;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --radius-xs: 6px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ===== TOP NAV ===== */
+        .topnav {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 0 32px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+        }
+
+        .topnav-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 800;
+            color: white;
+        }
+
+        .logo-text {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.3px;
+        }
+
+        .logo-text span {
+            color: var(--text-muted);
+            font-weight: 400;
+            font-size: 13px;
+            margin-left: 8px;
+        }
+
+        .topnav-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: 24px;
+        }
+
+        .topnav-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .status-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-green);
+        }
+
+        .status-badge .dot.building {
+            background: var(--accent-orange);
+            animation: blink 1.2s ease-in-out infinite;
+        }
+
+        .status-badge .dot.failed {
+            background: var(--accent-red);
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ===== PIPELINE BAR ===== */
+        .pipeline-bar {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 24px 32px;
+        }
+
+        .pipeline-bar-inner {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .pipeline-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .pipeline-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .pipeline-timer {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* 좁아지면 경로 패널이 찌그러지는 대신 파이프라인 아래 줄로 내려간다.
+           (예전엔 pipeline-center 가 안 줄어들고 pipeline-side 만 min-width:0 이라
+            줄어드는 부담을 혼자 다 져서 경로가 읽을 수 없게 잘렸다) */
+        .pipeline-layout {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            gap: 24px;
+        }
+        .pipeline-center {
+            flex: 0 0 auto;
+            min-width: 700px;
+        }
+        .pipeline-side {
+            /* 320px 아래로는 안 줄어들고, 공간이 모자라면 통째로 줄바꿈해 전체 폭을 쓴다 */
+            flex: 1 1 320px;
+            min-width: 320px;
+        }
+        .pipeline-side .path-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .pipeline-side .path-label {
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 2px 8px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+        .pipeline-side .path-value {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .pipeline {
+            display: flex;
+            align-items: center;
+            gap: 0;
+        }
+
+        .pipeline-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            position: relative;
+            z-index: 1;
+        }
+
+        .stage-node {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: 700;
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+        }
+
+        .stage-node.pending {
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        .stage-node.active {
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            border: 2px solid #60a5fa;
+            color: white;
+            box-shadow: 0 0 24px var(--accent-blue-glow), 0 0 48px rgba(59, 130, 246, 0.15);
+            animation: node-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes node-pulse {
+            0%, 100% { box-shadow: 0 0 24px var(--accent-blue-glow); }
+            50% { box-shadow: 0 0 32px rgba(59, 130, 246, 0.5), 0 0 64px rgba(59, 130, 246, 0.2); }
+        }
+
+        .stage-node.done {
+            background: linear-gradient(135deg, #16a34a, #22c55e);
+            border: 2px solid #4ade80;
+            color: white;
+        }
+
+        .stage-node.failed {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            border: 2px solid #f87171;
+            color: white;
+            box-shadow: 0 0 24px var(--accent-red-glow);
+        }
+
+        .stage-node.skipped {
+            background: var(--bg-card);
+            border: 2px dashed var(--text-muted);
+            color: var(--text-muted);
+        }
+
+        .stage-label {
+            margin-top: 10px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: all 0.3s;
+            /* 라벨이 2줄이 되면 그 칸만 높아져서(.pipeline 이 align-items:center)
+               해당 단계 박스만 위로 밀린다. 항상 한 줄로 고정해 정렬을 지킨다. */
+            white-space: nowrap;
+        }
+
+        .stage-label.active { color: var(--accent-blue); font-weight: 600; }
+        .stage-label.done { color: var(--accent-green); }
+        .stage-label.failed { color: var(--accent-red); }
+
+        .pipeline-line {
+            flex: 0.7;
+            height: 3px;
+            background: var(--border);
+            margin-bottom: 26px;
+            border-radius: 2px;
+            transition: all 0.5s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pipeline-line.done { background: var(--accent-green); }
+        .pipeline-line.active {
+            background: var(--border);
+        }
+        .pipeline-line.active::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            height: 100%;
+            width: 60%;
+            background: linear-gradient(90deg, var(--accent-green), var(--accent-blue));
+            border-radius: 2px;
+            animation: line-flow 1.5s ease-in-out infinite;
+        }
+        @keyframes line-flow {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(250%); }
+        }
+        .pipeline-line.failed { background: linear-gradient(90deg, var(--accent-green), var(--accent-red)); }
+
+        /* Current step */
+        .current-step {
+            margin-top: 16px;
+            padding: 10px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            max-width: 1000px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .step-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .step-dot.active { background: var(--accent-blue); animation: blink 1.2s infinite; }
+        .step-dot.done { background: var(--accent-green); }
+        .step-dot.failed { background: var(--accent-red); }
+
+        .step-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        .step-label.active { color: var(--accent-blue); }
+
+        /* ===== MAIN CONTENT ===== */
+        .content {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 0;
+            flex: 1;
+            overflow: hidden;
+            padding-right: 20px;
+            padding-bottom: 20px;
+            background: var(--bg-secondary);
+        }
+
+        /* ===== LEFT PANEL ===== */
+        .panel-left {
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            transition: border-color 0.2s;
+        }
+
+        .card:hover {
+            border-color: var(--border-light);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .card-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .card-icon.build { background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); }
+        .card-icon.git { background: rgba(245, 158, 11, 0.15); color: var(--accent-orange); }
+        .card-icon.history { background: rgba(168, 85, 247, 0.15); color: var(--accent-purple); }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Build Options Card */
+        .option-row {
+            margin-bottom: 14px;
+        }
+
+        .option-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .select-wrap {
+            position: relative;
+        }
+
+        .select-wrap select {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            transition: border-color 0.2s;
+        }
+
+        .select-wrap select:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px var(--accent-blue-glow);
+        }
+
+        .select-wrap::after {
+            content: '\25BC';
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 10px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        /* Toggle Switch */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .toggle-row:last-of-type {
+            border-bottom: none;
+        }
+
+        .toggle-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .toggle-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .toggle-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s;
+        }
+
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            left: 2px;
+            bottom: 2px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .toggle-switch input:checked + .toggle-slider {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .toggle-switch input:checked + .toggle-slider::before {
+            background: white;
+            transform: translateX(20px);
+        }
+
+        /* Build Button */
+        .build-btn {
+            width: 100%;
+            padding: 14px;
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            letter-spacing: 0.3px;
+            margin-top: 4px;
+        }
+
+        .build-btn.ready {
+            background: linear-gradient(135deg, #16a34a, #22c55e);
+            color: white;
+            box-shadow: 0 4px 16px var(--accent-green-glow);
+        }
+
+        .build-btn.ready:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(34, 197, 94, 0.35);
+        }
+
+        .build-btn.ready:active {
+            transform: translateY(0);
+        }
+
+        .build-btn.building {
+            background: linear-gradient(135deg, #d97706, #f59e0b);
+            color: #1a1a1a;
+            cursor: not-allowed;
+            animation: btn-pulse 2s infinite;
+        }
+
+        @keyframes btn-pulse {
+            0%, 100% { box-shadow: 0 4px 16px var(--accent-orange-glow); }
+            50% { box-shadow: 0 4px 24px rgba(245, 158, 11, 0.4); }
+        }
+
+        .build-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-icon {
+            font-size: 18px;
+        }
+
+        /* Git Info Card */
+        .git-branch-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent-orange);
+            margin-bottom: 12px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .git-commit-list {
+            list-style: none;
+        }
+
+        .git-commit-item {
+            padding: 6px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            line-height: 1.5;
+        }
+
+        .git-commit-item:last-child { border-bottom: none; }
+
+        .git-hash {
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+
+        /* Recent Builds Card */
+        .build-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .build-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            background: var(--bg-input);
+            border-radius: var(--radius-xs);
+            transition: background 0.15s;
+        }
+
+        .build-item:hover { background: var(--bg-card-hover); }
+
+        .build-status-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .build-status-icon.success {
+            background: var(--accent-green-glow);
+            color: var(--accent-green);
+        }
+
+        .build-status-icon.failed {
+            background: var(--accent-red-glow);
+            color: var(--accent-red);
+        }
+
+        .build-item-info { flex: 1; }
+        .build-item-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .build-item-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .build-item-dur {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* ===== RIGHT PANEL ===== */
+        .panel-right {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--bg-primary);
+        }
+
+        /* Tab bar */
+        .tabs {
+            display: flex;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab:hover { color: var(--text-secondary); }
+
+        .tab.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--accent-blue);
+        }
+
+        .tab-content {
+            display: none;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Log viewer */
+        .log-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 24px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .log-toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .log-line-count {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-muted);
+            background: var(--bg-card);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .log-toolbar-right {
+            display: flex;
+            gap: 6px;
+        }
+
+        .toolbar-divider {
+            width: 1px;
+            height: 16px;
+            background: var(--border);
+            margin: 0 6px;
+        }
+
+        .auto-scroll-toggle {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            user-select: none;
+        }
+        .auto-scroll-text {
+            color: var(--text-muted);
+            transition: color 0.2s;
+        }
+        .auto-scroll-text.on {
+            color: var(--accent-blue);
+        }
+        .auto-scroll-track {
+            width: 32px;
+            height: 18px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            position: relative;
+            transition: all 0.2s;
+        }
+        .auto-scroll-track.on {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+        .auto-scroll-thumb {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            top: 1px;
+            left: 1px;
+            transition: all 0.2s;
+        }
+        .auto-scroll-track.on .auto-scroll-thumb {
+            background: white;
+            transform: translateX(14px);
+        }
+
+        .toolbar-btn {
+            padding: 5px 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xs);
+            color: var(--text-secondary);
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .toolbar-btn:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-light);
+            color: var(--text-primary);
+        }
+
+        .toolbar-btn.active {
+            background: rgba(59, 130, 246, 0.15);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        /* 로그 + 에러 분석 좌우 분할 컨테이너 */
+        .log-split {
+            flex: 1;
+            display: flex;
+            flex-direction: row;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .log-split > .log-viewer {
+            flex: 1;
+            min-width: 0;
+        }
+        /* 에러 발생 시: 로그를 왼쪽 절반, 에러 패널을 오른쪽 절반으로 */
+        .log-split.has-error > .log-viewer {
+            flex: 1 1 50%;
+            border-right: 1px solid var(--border);
+        }
+        .log-split.has-error > #errorAnalysisPanel {
+            flex: 1 1 50%;
+            min-width: 0;
+            overflow-y: auto;
+        }
+        .log-split.has-error > #errorAnalysisPanel::-webkit-scrollbar { width: 8px; }
+        .log-split.has-error > #errorAnalysisPanel::-webkit-scrollbar-track { background: var(--bg-primary); }
+        .log-split.has-error > #errorAnalysisPanel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+        .log-viewer {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 24px 40px 24px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .log-viewer::-webkit-scrollbar {
+            width: 8px;
+        }
+        .log-viewer::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        .log-viewer::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+        .log-viewer::-webkit-scrollbar-thumb:hover {
+            background: var(--border-light);
+        }
+
+        .log-line {
+            white-space: pre-wrap;
+            word-break: break-all;
+            padding: 1px 0;
+        }
+
+        .log-line.error { color: var(--accent-red); }
+        .log-line.warning { color: var(--accent-orange); }
+        .log-line.success { color: var(--accent-green); font-weight: 500; }
+        .log-line.step { color: var(--accent-blue); font-weight: 600; }
+
+        .log-empty {
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 80px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            line-height: 2;
+        }
+
+        .log-empty-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+            opacity: 0.3;
+        }
+
+        /* History table */
+        .history-panel {
+            padding: 24px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 4px;
+        }
+
+        .history-table th {
+            text-align: left;
+            padding: 10px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .history-table td {
+            padding: 12px 16px;
+            font-size: 13px;
+            background: var(--bg-card);
+        }
+
+        .history-table tr td:first-child { border-radius: var(--radius-xs) 0 0 var(--radius-xs); }
+        .history-table tr td:last-child { border-radius: 0 var(--radius-xs) var(--radius-xs) 0; }
+
+        .history-table tbody tr:hover td { background: var(--bg-card-hover); }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge.success {
+            background: var(--accent-green-glow);
+            color: var(--accent-green);
+        }
+
+        .badge.failed {
+            background: var(--accent-red-glow);
+            color: var(--accent-red);
+        }
+
+        .badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+        .badge.success .badge-dot { background: var(--accent-green); }
+        .badge.failed .badge-dot { background: var(--accent-red); }
+
+        /* Scrollbar for left panel */
+        .panel-left::-webkit-scrollbar {
+            width: 6px;
+        }
+        .panel-left::-webkit-scrollbar-track { background: transparent; }
+        .panel-left::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        /* Settings Button */
+        .settings-btn {
+            width: 36px;
+            height: 36px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            /* 아이콘이 이모지라 텍스트 글리프보다 작아 보인다 -> 살짝 키워 균형 맞춤 */
+            font-size: 17px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .settings-btn:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-light);
+            color: var(--text-primary);
+        }
+
+        /* Settings Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            width: 520px;
+            max-width: 90vw;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .modal-header h2 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .modal-close {
+            width: 36px; height: 36px;
+            background: var(--bg-card); border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 22px;
+            cursor: pointer;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.15s;
+        }
+        .modal-close:hover { background: var(--accent-red); border-color: var(--accent-red); color: #fff; }
+
+        .modal-body { padding: 24px; }
+
+        .setting-group {
+            margin-bottom: 20px;
+        }
+        .setting-group:last-child { margin-bottom: 0; }
+
+        .setting-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+            display: block;
+        }
+        .setting-hint {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            display: block;
+        }
+        .setting-input {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            transition: border-color 0.2s;
+        }
+        .setting-input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px var(--accent-blue-glow);
+        }
+        /* 자동 감지되는 경로 — 수정 불가임이 한눈에 보이게 */
+        .setting-input.readonly {
+            background: transparent;
+            border-style: dashed;
+            color: var(--text-secondary);
+            cursor: default;
+        }
+        .setting-input.readonly:focus {
+            border-color: var(--border);
+            box-shadow: none;
+        }
+        .setting-auto {
+            font-family: 'Inter', sans-serif;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--accent-green);
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid rgba(34, 197, 94, 0.25);
+            padding: 1px 6px;
+            border-radius: 4px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+        .setting-note {
+            font-size: 12px;
+            color: var(--text-secondary);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            margin-bottom: 18px;
+            line-height: 1.6;
+        }
+        .setting-input::placeholder { color: var(--text-muted); }
+
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .modal-btn {
+            padding: 9px 20px;
+            border-radius: var(--radius-sm);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: 1px solid var(--border);
+        }
+        .modal-btn.secondary {
+            background: var(--bg-card);
+            color: var(--text-secondary);
+        }
+        .modal-btn.secondary:hover { background: var(--bg-card-hover); }
+        .modal-btn.primary {
+            background: var(--accent-blue);
+            color: white;
+            border-color: var(--accent-blue);
+        }
+        .modal-btn.primary:hover { background: #2563eb; }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .help-section {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .help-section:last-child { border-bottom: none; margin-bottom: 0; }
+        .help-section h3 {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin-bottom: 8px;
+        }
+        .help-section p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-bottom: 8px;
+        }
+        .help-section ul, .help-section ol {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.8;
+            padding-left: 20px;
+        }
+        .help-section code {
+            background: var(--bg-input);
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+        .help-badge {
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 4px;
+        }
+
+        .settings-status {
+            font-size: 12px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            display: none;
+        }
+        .settings-status.warning {
+            display: block;
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: var(--accent-orange);
+        }
+        .settings-status.ok {
+            display: block;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: var(--accent-green);
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== TOP NAV ===== -->
+<div class="topnav">
+    <div class="topnav-left">
+        <div class="logo">
+            <div class="logo-icon">N</div>
+            <div class="logo-text">
+                Proto_NAVI
+                <span>Build Dashboard</span>
+            </div>
+        </div>
+        <div class="topnav-controls">
+            <div class="status-badge">
+                <div class="dot" id="statusDot"></div>
+                <span id="statusText">Idle</span>
+            </div>
+            <button class="settings-btn" id="openFolderBtn" onclick="openOutputFolder(event)"
+                    title="빌드 결과물 폴더 열기">&#128193;&#65039;</button>
+            <!-- 도움말 모달 제목과 같은 ❓ 이모지 사용 (맨 '?' 텍스트는 흰색으로 나와 톤이 안 맞음) -->
+            <button class="settings-btn" onclick="openHelp()" title="도움말">&#x2753;</button>
+            <!-- &#9881; 만 쓰면 얇은 텍스트 글리프(⚙)로 나온다. 뒤에 &#65039;(VS16)를 붙여
+                 이모지 표현(⚙️)으로 강제해야 톱니바퀴답게 보인다. -->
+            <button class="settings-btn" onclick="openSettings()" title="환경 설정">&#9881;&#65039;</button>
+        </div>
+    </div>
+    <div class="topnav-right">
+    </div>
+</div>
+
+<!-- ===== PIPELINE ===== -->
+<div class="pipeline-bar">
+    <div class="pipeline-layout">
+        <!-- Left: Path Info -->
+        <div class="pipeline-side" id="pipelinePaths"></div>
+
+        <!-- Center: Pipeline -->
+        <div class="pipeline-center">
+            <div class="pipeline-meta">
+                <span class="pipeline-label">Build Pipeline</span>
+                <span class="pipeline-timer" id="pipelineElapsed"></span>
+            </div>
+            <div class="pipeline" id="pipelineContainer">
+                {% for stage in stages %}
+                    {% if not loop.first %}
+                    <div class="pipeline-line" id="conn-{{ stage.id }}"></div>
+                    {% endif %}
+                    <div class="pipeline-stage">
+                        <div class="stage-node pending" id="stage-{{ stage.id }}">
+                            {{ stage.icon }}
+                        </div>
+                        <span class="stage-label" id="stage-name-{{ stage.id }}">{{ stage.name }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="current-step">
+                <div class="step-dot" id="stepIndicator"></div>
+                <span class="step-label" id="stepText">Ready to build</span>
+            </div>
+        </div>
+
+        <!-- Right: spacer -->
+        <div class="pipeline-side"></div>
+    </div>
+</div>
+
+<!-- ===== MAIN ===== -->
+<div class="content">
+
+    <!-- LEFT PANEL -->
+    <div class="panel-left">
+
+        <!-- Build Options -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon build">&#9881;</div>
+                <div class="card-title">Build Options</div>
+            </div>
+
+            <div class="option-row">
+                <label class="option-label">Branch / Tag</label>
+                <div class="select-wrap">
+                    <select id="buildBranch">
+                        <option value="">현재 브랜치</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="option-row">
+                <label class="option-label">Configuration</label>
+                <div class="select-wrap">
+                    <select id="buildConfig">
+                        <option value="Development">Development</option>
+                        <option value="Shipping">Shipping</option>
+                        <option value="DebugGame">DebugGame</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="toggle-row">
+                <div class="toggle-info">
+                    <span class="toggle-name">Git Pull</span>
+                    <span class="toggle-desc">Pull latest code before build</span>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="gitPull" checked>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-row">
+                <div class="toggle-info">
+                    <span class="toggle-name">Clean Output</span>
+                    <span class="toggle-desc">결과물 폴더만 삭제 (컴파일·쿠킹 캐시는 유지)</span>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="cleanBuild">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-row">
+                <div class="toggle-info">
+                    <span class="toggle-name">Slack 알림</span>
+                    <span class="toggle-desc">빌드 성공/실패를 Slack으로 전송</span>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="slackNotify">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+
+            <button class="build-btn ready" id="buildBtn" onclick="startBuild()">
+                <span class="btn-icon">&#9654;</span>
+                Build
+            </button>
+            <button id="cancelBtn" onclick="cancelBuild()" style="display:none; width:100%; margin-top:8px; padding:10px; background: linear-gradient(135deg, #dc2626, #ef4444); color:#fff; border:none; border-radius:10px; font-weight:700; font-size:13px; cursor:pointer; transition: all 0.2s;">
+                &#9724; Cancel Build
+            </button>
+        </div>
+
+        <!-- Recent Builds -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon history">&#9776;</div>
+                <div class="card-title">Recent Builds</div>
+            </div>
+            <ul class="build-list" id="recentBuilds">
+                <li style="color: var(--text-muted); font-size: 13px; padding: 8px 0;">No builds yet</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="panel-right">
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('logs')">Build Log</div>
+            <div class="tab" onclick="switchTab('history')">Build History</div>
+        </div>
+
+        <!-- Log Tab -->
+        <div class="tab-content active" id="tab-logs">
+            <div class="log-toolbar">
+                <div class="log-toolbar-left">
+                    Output
+                    <span class="log-line-count" id="logCount">0 lines</span>
+                    <span class="toolbar-divider"></span>
+                    <label class="auto-scroll-toggle" onclick="toggleAutoScroll()">
+                        <span class="auto-scroll-text on" id="autoScrollText">Auto-scroll</span>
+                        <span class="auto-scroll-track on" id="autoScrollTrack">
+                            <span class="auto-scroll-thumb"></span>
+                        </span>
+                    </label>
+                    <span class="toolbar-divider"></span>
+                    <button class="toolbar-btn" onclick="clearLogs()">Clear</button>
+                </div>
+            </div>
+            <div class="log-split" id="logSplit">
+            <div class="log-viewer" id="logViewer">
+                <div class="log-empty">
+                    <div class="log-empty-icon">&#9881;</div>
+                    Press Build to start.<br>Logs will stream here in real-time.
+                </div>
+            </div>
+
+            <!-- Error Analysis Panel -->
+            <div id="errorAnalysisPanel" style="display:none; padding: 16px 24px;">
+                <div style="background: linear-gradient(135deg, #1a1225, #1e1530); border: 1px solid #6d28d9; border-radius: 12px; overflow: hidden;">
+                    <!-- Header -->
+                    <div style="padding: 14px 20px; background: linear-gradient(135deg, #6d28d9, #7c3aed); display: flex; align-items: center; gap: 10px;">
+                        <span class="ea-header-icon" style="font-size: 18px;">&#x1F916;</span>
+                        <span class="ea-header-title" style="font-weight: 700; font-size: 14px; color: #fff;">AI 에러 분석</span>
+                        <div id="errorBadge" style="background: rgba(255,255,255,0.15); padding: 3px 10px; border-radius: 20px; font-size: 11px; color: #e9d5ff; margin-left: auto;"></div>
+                    </div>
+
+                    <!-- Error Summary -->
+                    <div id="errorSummary" style="padding: 14px 20px; border-bottom: 1px solid rgba(109,40,217,0.3);"></div>
+
+                    <!-- AI Prompt Box -->
+                    <div id="aiPromptSection" style="padding: 14px 20px;">
+                        <!-- 복사 버튼은 라벨 옆에 둔다 (예전엔 프롬프트 위에 겹쳐 떠서 본문을 가렸음) -->
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+                            <span style="font-size: 14px;">&#x1F4CB;</span>
+                            <span style="font-weight: 600; font-size: 13px; color: #c4b5fd;">AI 수정 프롬프트</span>
+                            <button onclick="copyPrompt()" id="copyPromptBtn" style="background: #6d28d9; color: #fff; border: none; padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; flex-shrink: 0;">&#x1F4CB; 복사</button>
+                            <span style="font-size: 11px; color: #a78bfa; background: rgba(167,139,250,0.1); padding: 3px 10px; border-radius: 8px; margin-left: auto;">이 프롬프트를 AI에 붙여넣기하면 에러를 분석해줍니다!</span>
+                        </div>
+                        <div>
+                            <pre id="aiPromptText" style="background: #0d0a14; border: 1px solid rgba(109,40,217,0.4); border-radius: 8px; padding: 16px; color: #d4d4d8; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; max-height: 250px; overflow-y: auto; margin: 0;"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div class="tab-content" id="tab-history">
+            <div class="history-panel">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Status</th>
+                            <th>Config</th>
+                            <th>Commit</th>
+                            <th>Duration</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Help Modal -->
+<div class="modal-overlay" id="helpModal">
+    <div class="modal" style="width: 960px; max-height: 85vh; display: flex; flex-direction: column;">
+        <div class="modal-header">
+            <h2>&#x2753; 도움말</h2>
+            <button class="modal-close" onclick="closeHelp()">&times;</button>
+        </div>
+        <div class="modal-body" style="overflow-y: auto; flex: 1;">
+
+            <div class="help-section">
+                <h3>빌드 실행</h3>
+                <p>좌측 <b>Build Options</b>에서 브랜치, Configuration을 선택하고 <b>Build</b> 버튼을 누르면 빌드가 시작됩니다.</p>
+                <ul>
+                    <li><b>Branch / Tag</b> — 빌드할 Git 브랜치 또는 태그를 선택합니다. "현재 브랜치"를 선택하면 checkout 없이 그대로 빌드합니다.</li>
+                    <li><b>Configuration</b> — Development(개발용), Shipping(배포용), DebugGame(디버그용) 중 선택합니다.</li>
+                    <li><b>Git Pull</b> — 빌드 전에 최신 코드를 pull 합니다.</li>
+                    <li><b>Clean Output</b> — 결과물 폴더(WindowBuildResult)를 지우고 새로 만듭니다. 컴파일·쿠킹 캐시는 그대로라 크게 느려지지 않습니다.
+                        지워진 파일이 결과물에 유령처럼 남는 걸 막아주므로, <b>플러그인을 추가/제거한 뒤</b>나 <b>배포용(Shipping) 최종 빌드</b>를 뽑을 때 켜세요.
+                        (캐시까지 지우는 완전 초기화가 아닙니다 — 그건 Intermediate·DerivedDataCache 폴더를 직접 지워야 합니다.)</li>
+                </ul>
+            </div>
+
+            <div class="help-section">
+                <h3>빌드 파이프라인</h3>
+                <p>빌드는 다음 단계로 진행됩니다:</p>
+                <ol>
+                    <li><b>Initialize</b> — 빌드 환경 초기화</li>
+                    <li><b>Git Pull</b> — 최신 코드 가져오기</li>
+                    <li><b>Editor Build</b> — 쿠킹에 쓰이는 에디터 바이너리를 최신 C++로 빌드.
+                        이걸 건너뛰면 <b>옛 에디터가 구운 데이터를 새 게임이 읽어</b> 실행 시 크래시가 납니다.
+                        C++ 변경이 있으면 몇 분 걸릴 수 있고, <b>에디터가 켜져 있으면 빌드가 중단</b>됩니다(파일을 덮어쓸 수 없어서).</li>
+                    <li><b>Compile</b> — 게임 실행 파일 C++ 컴파일</li>
+                    <li><b>Cook</b> — 에셋(머티리얼, 텍스처 등) 쿠킹</li>
+                    <li><b>Stage</b> — 배포용 파일 정리</li>
+                    <li><b>Package</b> — 실행 파일 패키징</li>
+                    <li><b>Archive</b> — 결과물 아카이브 (WindowBuildResult 폴더)</li>
+                </ol>
+                <p>각 단계는 실시간으로 상태가 표시됩니다. 초록색 체크(&#x2713;)는 완료, 빨간색(&#x2717;)은 실패를 뜻합니다.</p>
+            </div>
+
+            <div class="help-section">
+                <h3>빌드 결과물</h3>
+                <ul>
+                    <li>빌드 결과(.exe)는 <b>설정의 출력 경로</b>에 저장됩니다.</li>
+                    <li>출력 경로를 설정하지 않으면 <b>BuildCI/WindowBuildResult</b> 폴더에 저장됩니다.</li>
+                    <li>각자 로컬에서 빌드하므로 zip 압축은 하지 않습니다. 결과물은 위 폴더에서 바로 사용하세요.</li>
+                </ul>
+            </div>
+
+            <div class="help-section">
+                <h3>빌드 로그</h3>
+                <ul>
+                    <li>우측 <b>Build Log</b> 탭에서 실시간으로 로그가 스트리밍됩니다.</li>
+                    <li>로그 색상: <span style="color: #3b82f6;">파란색</span> = 단계 진행, <span style="color: #22c55e;">초록색</span> = 성공, <span style="color: #f59e0b;">주황색</span> = 경고, <span style="color: #ef4444;">빨간색</span> = 에러</li>
+                    <li><b>Auto-scroll</b> 버튼으로 자동 스크롤을 켜고 끌 수 있습니다.</li>
+                    <li>로그 파일은 <b>BuildAutomation/logs/</b> 폴더에 저장됩니다.</li>
+                </ul>
+            </div>
+
+            <div class="help-section">
+                <h3>AI 에러 분석</h3>
+                <p>빌드가 실패하면 에러를 자동으로 분석하여 하단에 표시합니다.</p>
+                <ul>
+                    <li><b>BuildCI 설정 에러</b> (경로 오류, 엔진 못 찾음 등) — 원인과 <span style="color: #22c55e;">해결 방법</span>을 바로 보여줍니다.</li>
+                    <li><b>UE 빌드 에러</b> (컴파일, 쿠킹, 셰이더 등) — 에러를 카테고리별로 분류하고, AI에 붙여넣기할 수 있는 수정 프롬프트를 자동 생성합니다.</li>
+                </ul>
+                <p><b>감지되는 에러 종류:</b></p>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;">
+                    <span class="help-badge" style="background: #dc2626;">컴파일</span>
+                    <span class="help-badge" style="background: #dc2626;">링커</span>
+                    <span class="help-badge" style="background: #e65100;">셰이더</span>
+                    <span class="help-badge" style="background: #d97706;">머티리얼</span>
+                    <span class="help-badge" style="background: #2563eb;">블루프린트</span>
+                    <span class="help-badge" style="background: #9333ea;">쿠킹</span>
+                    <span class="help-badge" style="background: #be185d;">패키지 누락</span>
+                    <span class="help-badge" style="background: #64748b;">디스크/메모리</span>
+                    <span class="help-badge" style="background: #6d28d9;">UE 로그</span>
+                </div>
+                <p style="margin-top: 10px;"><b>사용법:</b> "복사" 버튼 클릭 → Claude 등 AI에 붙여넣기 → 수정 방법을 바로 받을 수 있습니다.</p>
+            </div>
+
+            <div class="help-section">
+                <h3>초기 설정 (Settings)</h3>
+                <p>우측 상단 ⚙ 버튼을 눌러 PC별 경로를 설정합니다.</p>
+                <ul>
+                    <li><b>UE 프로젝트 경로</b> — .uproject 파일 경로 (필수)</li>
+                    <li><b>UE 엔진 경로</b> — 엔진 설치 폴더 (필수)</li>
+                    <li><b>Git 경로</b> — .git 폴더 위치 (프로젝트 경로에서 자동 감지)</li>
+                    <li><b>출력 경로</b> — 빌드 결과물 저장 위치 (비워두면 BuildCI 내부)</li>
+                </ul>
+                <p>이 설정은 PC별로 로컬에 저장되며 Git에 올라가지 않습니다.</p>
+            </div>
+
+        </div>
+        <div class="modal-footer">
+            <button class="modal-btn primary" onclick="closeHelp()">닫기</button>
+        </div>
+    </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2>&#9881; 환경 설정</h2>
+            <button class="modal-close" onclick="closeSettings()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="settings-status" id="settingsStatus"></div>
+
+            <div class="setting-note">
+                아래 3개는 <b>BuildCI 폴더 위치를 기준으로 자동 감지</b>되므로 설정할 필요가 없습니다.
+                (PC마다 드라이브·폴더명이 달라도 알아서 잡힙니다)
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">UE 프로젝트 경로 (.uproject) <span class="setting-auto">자동</span></label>
+                <span class="setting-hint">BuildCI 상위 폴더에서 .uproject 파일을 찾아 자동 설정</span>
+                <input type="text" class="setting-input readonly" id="settingUProject" readonly tabindex="-1">
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">UE 엔진 경로 <span class="setting-auto">자동</span></label>
+                <span class="setting-hint">.uproject가 요구하는 엔진 버전(EngineAssociation)으로 자동 설정</span>
+                <input type="text" class="setting-input readonly" id="settingEngineRoot" readonly tabindex="-1">
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">Git 저장소 경로 <span class="setting-auto">자동</span></label>
+                <span class="setting-hint">BuildCI의 상위 = 리포 루트로 자동 설정</span>
+                <input type="text" class="setting-input readonly" id="settingGitRepo" readonly tabindex="-1">
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">빌드 결과물 출력 경로</label>
+                <span class="setting-hint">빌드된 exe가 저장될 폴더. 비워두면 BuildCI/WindowBuildResult에 저장됩니다.</span>
+                <input type="text" class="setting-input" id="settingOutputDir" placeholder="비워두면 BuildCI 내부에 저장">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="modal-btn secondary" onclick="closeSettings()">취소</button>
+            <button class="modal-btn primary" onclick="saveSettings()">저장</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let autoScroll = true;
+    let logSince = 0;
+    let pollInterval = null;
+    let wasBuilding = false;
+
+    const STAGE_IDS = ['init', 'gitpull', 'editor', 'compile', 'cook', 'stage', 'package', 'archive'];
+
+    // --- Cancel Build ---
+    function cancelBuild() {
+        if (!confirm('Are you sure you want to cancel the build?')) return;
+
+        fetch('/api/cancel', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) alert(data.message);
+        });
+    }
+
+    // --- Build ---
+    function startBuild() {
+        const config = document.getElementById('buildConfig').value;
+        const gitPull = document.getElementById('gitPull').checked;
+        const clean = document.getElementById('cleanBuild').checked;
+        const slackNotify = document.getElementById('slackNotify').checked;
+        const branch = document.getElementById('buildBranch').value;
+
+        const btn = document.getElementById('buildBtn');
+        btn.disabled = true;
+
+        STAGE_IDS.forEach((id, i) => {
+            const node = document.getElementById('stage-' + id);
+            const label = document.getElementById('stage-name-' + id);
+            node.className = 'stage-node pending';
+            node.textContent = (i + 1).toString();
+            label.className = 'stage-label';
+            if (i > 0) {
+                document.getElementById('conn-' + id).className = 'pipeline-line';
+            }
+        });
+
+        fetch('/api/build', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ config, git_pull: gitPull, clean, branch, slack_notify: slackNotify })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                logSince = 0;
+                document.getElementById('logViewer').innerHTML = '';
+                hideErrorAnalysis();
+                switchTab('logs');
+            } else {
+                alert(data.message);
+                btn.disabled = false;
+                if (data.message && data.message.includes('Settings')) {
+                    openSettings();
+                }
+            }
+        });
+    }
+
+    // --- Update Pipeline ---
+    function updatePipeline(stages) {
+        if (!stages) return;
+
+        STAGE_IDS.forEach((id, i) => {
+            const status = stages[id] || 'pending';
+            const node = document.getElementById('stage-' + id);
+            const label = document.getElementById('stage-name-' + id);
+
+            node.className = 'stage-node ' + status;
+            label.className = 'stage-label ' + status;
+
+            if (status === 'done') {
+                node.textContent = '\u2713';
+            } else if (status === 'failed') {
+                node.textContent = '\u2717';
+            } else if (status === 'skipped') {
+                node.textContent = '-';
+            } else {
+                node.textContent = (i + 1).toString();
+            }
+
+            if (i > 0) {
+                const conn = document.getElementById('conn-' + id);
+                const prev = stages[STAGE_IDS[i - 1]];
+
+                if (prev === 'done' && (status === 'done' || status === 'skipped')) {
+                    conn.className = 'pipeline-line done';
+                } else if (prev === 'done' && status === 'active') {
+                    conn.className = 'pipeline-line active';
+                } else if (prev === 'done' && status === 'failed') {
+                    conn.className = 'pipeline-line failed';
+                } else if (prev === 'skipped' && (status === 'done' || status === 'active')) {
+                    conn.className = 'pipeline-line done';
+                } else {
+                    conn.className = 'pipeline-line';
+                }
+            }
+        });
+    }
+
+    // --- Poll Status ---
+    function pollStatus() {
+        fetch('/api/status').then(r => r.json()).then(data => {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            const btn = document.getElementById('buildBtn');
+            const stepDot = document.getElementById('stepIndicator');
+            const stepText = document.getElementById('stepText');
+            const elapsed = document.getElementById('pipelineElapsed');
+
+            updatePipeline(data.stages);
+            stepText.textContent = data.current_step || 'Ready to build';
+
+            if (data.is_building) {
+                dot.className = 'dot building';
+                text.textContent = 'Building...';
+                btn.className = 'build-btn building';
+                btn.innerHTML = '<span class="btn-icon">&#9881;</span> Building...';
+                btn.disabled = true;
+                document.getElementById('cancelBtn').style.display = 'block';
+
+                stepDot.className = 'step-dot active';
+                stepText.className = 'step-label active';
+                elapsed.textContent = data.elapsed || '00:00:00';
+
+                wasBuilding = true;
+            } else {
+                btn.disabled = false;
+                document.getElementById('cancelBtn').style.display = 'none';
+                elapsed.textContent = data.elapsed || '';
+
+                if (wasBuilding) {
+                    wasBuilding = false;
+                    loadHistory();
+
+                    if (data.progress === 100) {
+                        dot.className = 'dot';
+                        // 성공이어도 쿠킹 경고가 있으면 그냥 넘기지 않고 표시한다
+                        text.textContent = data.cook_warnings
+                            ? '빌드 성공 (경고 ' + data.cook_warnings.count + '건)'
+                            : 'Build Successful';
+                        stepDot.className = 'step-dot done';
+                        stepText.className = 'step-label';
+                        if (data.cook_warnings) showCookWarnings(data.cook_warnings);
+                        else hideErrorAnalysis();
+                    } else if (data.progress === 0 && data.current_step.includes('cancelled')) {
+                        dot.className = 'dot';
+                        text.textContent = 'Cancelled';
+                        stepDot.className = 'step-dot';
+                        stepText.className = 'step-label';
+                        hideErrorAnalysis();
+                    } else {
+                        dot.className = 'dot failed';
+                        text.textContent = 'Build Failed';
+                        stepDot.className = 'step-dot failed';
+                        stepText.className = 'step-label';
+                    }
+                    btn.className = 'build-btn ready';
+                    btn.innerHTML = '<span class="btn-icon">&#9654;</span> Build';
+                } else if (data.current_step === '') {
+                    dot.className = 'dot';
+                    text.textContent = 'Idle';
+                    btn.className = 'build-btn ready';
+                    btn.innerHTML = '<span class="btn-icon">&#9654;</span> Build';
+                    stepDot.className = 'step-dot';
+                    stepText.className = 'step-label';
+                }
+            }
+
+            // 실패 시 = 에러 분석. 성공이어도 쿠킹 경고가 있으면 그걸 띄운다.
+            // (빌드는 '성공'인데 참조가 깨져 실행 시 죽는 부류를 놓치지 않기 위함)
+            if (!data.is_building && data.error_analysis) {
+                showErrorAnalysis(data.error_analysis);
+            } else if (!data.is_building && data.cook_warnings) {
+                showCookWarnings(data.cook_warnings);
+            } else if (!data.is_building && data.progress === 100) {
+                hideErrorAnalysis();
+            }
+        });
+
+        // Logs
+        fetch('/api/logs?since=' + logSince).then(r => r.json()).then(data => {
+            if (data.lines.length > 0) {
+                const viewer = document.getElementById('logViewer');
+                const empty = viewer.querySelector('.log-empty');
+                if (empty) empty.remove();
+
+                data.lines.forEach(line => {
+                    const div = document.createElement('div');
+                    div.className = 'log-line';
+                    div.textContent = line;
+
+                    const lower = line.toLowerCase();
+                    if (lower.includes('error') && !lower.includes('warning')) {
+                        div.className += ' error';
+                    } else if (lower.includes('warning')) {
+                        div.className += ' warning';
+                    } else if (lower.includes('[ok]') || lower.includes('successful') || lower.includes('success')) {
+                        div.className += ' success';
+                    } else if (lower.includes('[step')) {
+                        div.className += ' step';
+                    }
+
+                    viewer.appendChild(div);
+                });
+
+                logSince = data.total;
+                document.getElementById('logCount').textContent = data.total + ' lines';
+
+                if (autoScroll) {
+                    viewer.scrollTop = viewer.scrollHeight;
+                }
+            }
+        });
+    }
+
+    // --- Tabs ---
+    function switchTab(tab) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.getElementById('tab-' + tab).classList.add('active');
+        document.querySelectorAll('.tab')[tab === 'logs' ? 0 : 1].classList.add('active');
+        if (tab === 'history') loadHistory();
+    }
+
+    // --- Auto-scroll ---
+    function toggleAutoScroll() {
+        autoScroll = !autoScroll;
+        const track = document.getElementById('autoScrollTrack');
+        const text = document.getElementById('autoScrollText');
+        track.className = autoScroll ? 'auto-scroll-track on' : 'auto-scroll-track';
+        text.className = autoScroll ? 'auto-scroll-text on' : 'auto-scroll-text';
+    }
+
+    // --- Clear logs ---
+    function clearLogs() {
+        document.getElementById('logViewer').innerHTML = '<div class="log-empty"><div class="log-empty-icon">&#9881;</div>Logs cleared.</div>';
+        logSince = 0;
+        document.getElementById('logCount').textContent = '0 lines';
+        hideErrorAnalysis();
+    }
+
+    // --- Error Analysis ---
+    function showErrorAnalysis(analysis) {
+        const panel = document.getElementById('errorAnalysisPanel');
+        const split = document.getElementById('logSplit');
+        if (!analysis || !analysis.errors || analysis.errors.length === 0) {
+            panel.style.display = 'none';
+            split.classList.remove('has-error');
+            return;
+        }
+
+        panel.style.display = 'block';
+        split.classList.add('has-error');
+        const promptSection = document.getElementById('aiPromptSection');
+
+        if (analysis.category === 'buildci') {
+            // BuildCI \uc124\uc815 \uc5d0\ub7ec \u2014 \ubc14\ub85c \ud574\uacb0\ubc95 \ud45c\uc2dc, AI \ud504\ub86c\ud504\ud2b8 \uc228\uae40
+            document.getElementById('errorBadge').textContent = `\uc124\uc815 \uc5d0\ub7ec \u2022 ${analysis.error_count}\uac74`;
+            document.querySelector('#errorAnalysisPanel .ea-header-title').textContent = 'AI \uc5d0\ub7ec \ubd84\uc11d';
+            document.querySelector('#errorAnalysisPanel .ea-header-icon').innerHTML = '&#x1F916;';
+
+            let summaryHtml = '';
+            analysis.errors.forEach((e, i) => {
+                summaryHtml += `
+                    <div style="padding: 12px 0; ${i > 0 ? 'border-top: 1px solid rgba(109,40,217,0.2);' : ''}">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                            <span style="background: #dc2626; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px;">${e.title}</span>
+                        </div>
+                        <div style="font-size: 12px; color: #f87171; font-family: 'JetBrains Mono', monospace; margin-bottom: 8px; word-break: break-word;">${e.message}</div>
+                        <div style="font-size: 13px; color: #4ade80; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); border-radius: 8px; padding: 10px 14px;">
+                            <span style="font-weight: 600;">\ud574\uacb0 \ubc29\ubc95:</span> ${e.fix}
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('errorSummary').innerHTML = summaryHtml;
+            promptSection.style.display = 'none';
+
+        } else {
+            // UE \ube4c\ub4dc \uc5d0\ub7ec \u2014 AI \ud504\ub86c\ud504\ud2b8 \ud45c\uc2dc
+            document.getElementById('errorBadge').textContent = `${analysis.failed_stage} \u2022 ${analysis.error_count}\uac74`;
+            document.querySelector('#errorAnalysisPanel .ea-header-title').textContent = 'AI \uc5d0\ub7ec \ubd84\uc11d';
+            document.querySelector('#errorAnalysisPanel .ea-header-icon').textContent = '\ud83e\udd16';
+
+            const catColors = {
+                '컴파일': '#dc2626', '링커': '#dc2626', '셰이더': '#e65100',
+                '머티리얼': '#d97706', '블루프린트': '#2563eb', '쿠킹': '#9333ea',
+                '패키지 누락': '#be185d', '디스크': '#64748b', '메모리': '#64748b',
+                'UE 로그': '#6d28d9', '기타': '#475569',
+            };
+            let summaryHtml = '';
+            analysis.errors.forEach((e, i) => {
+                const fileShort = e.file.split('\\').pop().split('/').pop();
+                const catColor = catColors[e.category] || '#dc2626';
+                const catLabel = e.category || e.code;
+                summaryHtml += `
+                    <div style="display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; ${i > 0 ? 'border-top: 1px solid rgba(109,40,217,0.2);' : ''}">
+                        <span style="background: ${catColor}; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; flex-shrink: 0; margin-top: 2px; white-space: nowrap;">${catLabel}</span>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="font-size: 12px; color: #f87171; font-family: 'JetBrains Mono', monospace;">${fileShort}${e.line !== 'N/A' ? ':' + e.line : ''}</div>
+                            <div style="font-size: 12px; color: #a1a1aa; margin-top: 2px; word-break: break-word;">${e.message.substring(0, 200)}</div>
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('errorSummary').innerHTML = summaryHtml;
+            promptSection.style.display = 'block';
+            document.getElementById('aiPromptText').textContent = analysis.prompt;
+        }
+    }
+
+    // 빌드는 성공했지만 쿠킹이 참조를 조용히 버린 경우 — 실행 시 크래시로 이어질 수 있어 반드시 알린다.
+    // 에러가 아니므로 빨강이 아닌 주황 톤으로, 같은 우측 분할 패널을 재사용한다.
+    function showCookWarnings(warn) {
+        const panel = document.getElementById('errorAnalysisPanel');
+        const split = document.getElementById('logSplit');
+        if (!warn || !warn.items || warn.items.length === 0) {
+            panel.style.display = 'none';
+            split.classList.remove('has-error');
+            return;
+        }
+        panel.style.display = 'block';
+        split.classList.add('has-error');
+
+        document.querySelector('#errorAnalysisPanel .ea-header-icon').textContent = '⚠';
+        document.querySelector('#errorAnalysisPanel .ea-header-title').textContent = '쿠킹 경고 (빌드는 성공)';
+        document.getElementById('errorBadge').textContent = `주의 • ${warn.count}건`;
+
+        let html = '<div style="font-size:12px; color:#fbbf24; background:rgba(245,158,11,0.1); ' +
+                   'border:1px solid rgba(245,158,11,0.25); border-radius:8px; padding:10px 14px; margin-bottom:12px; line-height:1.6;">' +
+                   '빌드는 성공했지만 쿠킹이 <b>일부 참조를 찾지 못해 버렸습니다</b>. ' +
+                   '이런 빌드는 실행 시 크래시가 날 수 있으니 <b>반드시 실행해서 확인</b>하세요.</div>';
+        warn.items.forEach((it, i) => {
+            html += `
+                <div style="padding: 10px 0; ${i > 0 ? 'border-top: 1px solid rgba(109,40,217,0.2);' : ''}">
+                    <span style="background:#d97706; color:#fff; font-size:10px; font-weight:700; padding:2px 8px; border-radius:4px;">${it.title}</span>
+                    <div style="font-size:12px; color:#f5f5f5; font-family:'JetBrains Mono', monospace; margin-top:6px; white-space:pre-wrap; word-break:break-all;">${it.detail}</div>
+                    <div style="font-size:12px; color:#a1a1aa; margin-top:6px;">${it.why}</div>
+                </div>`;
+        });
+        document.getElementById('errorSummary').innerHTML = html;
+        document.getElementById('aiPromptSection').style.display = 'none';
+    }
+
+    function hideErrorAnalysis() {
+        document.getElementById('errorAnalysisPanel').style.display = 'none';
+        document.getElementById('logSplit').classList.remove('has-error');
+    }
+
+    function copyPrompt() {
+        const text = document.getElementById('aiPromptText').textContent;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.getElementById('copyPromptBtn');
+            btn.innerHTML = '&#x2705; 복사됨!';
+            btn.style.background = '#059669';
+            setTimeout(() => {
+                btn.innerHTML = '&#x1F4CB; 복사';
+                btn.style.background = '#6d28d9';
+            }, 2000);
+        });
+    }
+
+    // --- Git Info ---
+    function loadGitInfo() {
+        fetch('/api/git-info').then(r => r.json()).then(data => {
+            if (data.branch) {
+                document.getElementById('gitBranch').innerHTML = '&#9738; ' + data.branch;
+                const list = document.getElementById('gitCommits');
+                list.innerHTML = data.recent_commits.map(c => {
+                    const parts = c.split(' ');
+                    const hash = parts[0];
+                    const msg = parts.slice(1).join(' ');
+                    return '<li class="git-commit-item"><span class="git-hash">' + hash + '</span> ' + msg + '</li>';
+                }).join('');
+            }
+        });
+    }
+
+    // --- History ---
+    function loadHistory() {
+        fetch('/api/history').then(r => r.json()).then(data => {
+            const recent = document.getElementById('recentBuilds');
+            if (data.length === 0) {
+                recent.innerHTML = '<li style="color: var(--text-muted); font-size: 13px; padding: 8px 0;">No builds yet</li>';
+            } else {
+                recent.innerHTML = data.slice(0, 5).map((b, i) => {
+                    const isOk = b.status === 'SUCCESS';
+                    const iconClass = isOk ? 'success' : 'failed';
+                    const icon = isOk ? '&#10004;' : '&#10008;';
+                    const ts = b.timestamp || '';
+                    const time = ts.replace('_', ' ').substring(0, 16);
+                    return '<li class="build-item">' +
+                        '<div class="build-status-icon ' + iconClass + '">' + icon + '</div>' +
+                        '<div class="build-item-info">' +
+                            '<div class="build-item-name">#' + (data.length - i) + ' ' + (b.config || '') + '</div>' +
+                            '<div class="build-item-meta">' + time + '</div>' +
+                        '</div>' +
+                        '<span class="build-item-dur">' + (b.duration || '') + '</span>' +
+                    '</li>';
+                }).join('');
+            }
+
+            const tbody = document.getElementById('historyTableBody');
+            tbody.innerHTML = data.map((b, i) => {
+                const isOk = b.status === 'SUCCESS';
+                const badgeClass = isOk ? 'success' : 'failed';
+                const ts = b.timestamp || '';
+                return '<tr>' +
+                    '<td style="font-weight:600; color: var(--text-secondary);">#' + (data.length - i) + '</td>' +
+                    '<td><span class="badge ' + badgeClass + '"><span class="badge-dot"></span>' + b.status + '</span></td>' +
+                    '<td>' + (b.config || '-') + '</td>' +
+                    '<td style="font-family: JetBrains Mono, monospace; font-size: 12px; color: var(--accent-blue);">' + (b.commit || '-') + '</td>' +
+                    '<td style="font-family: JetBrains Mono, monospace;">' + (b.duration || '-') + '</td>' +
+                    '<td style="color: var(--text-muted);">' + ts.replace('_', ' ') + '</td>' +
+                '</tr>';
+            }).join('');
+        });
+    }
+
+    // --- Help ---
+    function openHelp() {
+        document.getElementById('helpModal').classList.add('open');
+    }
+    function closeHelp() {
+        document.getElementById('helpModal').classList.remove('open');
+    }
+    document.getElementById('helpModal').addEventListener('click', function(e) {
+        if (e.target === this) closeHelp();
+    });
+
+    // --- Settings ---
+    // 자동 감지된 경로는 잠근다. 단 감지에 실패했으면(빈 값) 갇히지 않도록 직접 입력할 수 있게 푼다.
+    function fillAutoField(id, value) {
+        const el = document.getElementById(id);
+        el.value = value || '';
+        const detected = !!value;
+        el.readOnly = detected;
+        el.tabIndex = detected ? -1 : 0;
+        el.classList.toggle('readonly', detected);
+        if (!detected) el.placeholder = '자동 감지 실패 — 직접 입력해주세요';
+        // 라벨의 '자동' 배지도 상태에 맞춰 표시
+        const badge = el.closest('.setting-group').querySelector('.setting-auto');
+        if (badge) {
+            badge.textContent = detected ? '자동' : '감지 실패';
+            badge.style.color = detected ? '' : 'var(--accent-orange)';
+            badge.style.background = detected ? '' : 'rgba(245,158,11,0.12)';
+            badge.style.borderColor = detected ? '' : 'rgba(245,158,11,0.3)';
+        }
+    }
+
+    // 최신 빌드 결과물 폴더를 탐색기로 연다 (빌드가 없으면 결과물 루트를 연다)
+    function openOutputFolder(ev) {
+        const btn = document.getElementById('openFolderBtn');
+        fetch('/api/open-output', { method: 'POST' })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) return;
+                // 아이콘 버튼이라 글자를 바꾸지 않고, 잠깐 경고색 + 툴팁으로 알린다
+                if (btn) {
+                    const prevTitle = btn.title;
+                    btn.title = res.message || '폴더를 열 수 없습니다';
+                    btn.style.borderColor = 'var(--accent-orange)';
+                    btn.style.color = 'var(--accent-orange)';
+                    setTimeout(() => {
+                        btn.title = prevTitle;
+                        btn.style.borderColor = '';
+                        btn.style.color = '';
+                    }, 2500);
+                }
+            })
+            .catch(() => {});
+    }
+
+    function openSettings() {
+        fetch('/api/local-config').then(r => r.json()).then(data => {
+            fillAutoField('settingUProject', data.uproject_path);
+            fillAutoField('settingEngineRoot', data.engine_root);
+            fillAutoField('settingGitRepo', data.git_repo);
+            document.getElementById('settingOutputDir').value = data.output_dir || '';
+
+            const status = document.getElementById('settingsStatus');
+            if (!data.uproject_path || !data.engine_root) {
+                status.className = 'settings-status warning';
+                status.textContent = !data.engine_root
+                    ? '엔진 자동 감지 실패: .uproject가 요구하는 UE 버전이 설치돼 있는지 확인하거나, 경로를 직접 입력해주세요.'
+                    : '프로젝트(.uproject) 자동 감지 실패: 경로를 직접 입력해주세요.';
+                status.style.display = 'block';
+            } else {
+                status.className = 'settings-status';
+                status.style.display = 'none';
+            }
+        });
+        document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettings() {
+        document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    function saveSettings() {
+        const btn = document.querySelector('.modal-btn.primary');
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> 저장 중...';
+        isSaving = true;
+
+        // 앞의 3개는 보통 읽기 전용이지만, 자동 감지가 실패하면 직접 입력할 수 있게 풀린다.
+        // 그래서 그대로 함께 보내고, 서버가 검증·보정한다(잘못된 값은 자동 교정됨).
+        const data = {
+            uproject_path: document.getElementById('settingUProject').value.trim(),
+            engine_root: document.getElementById('settingEngineRoot').value.trim(),
+            git_repo: document.getElementById('settingGitRepo').value.trim(),
+            output_dir: document.getElementById('settingOutputDir').value.trim(),
+        };
+
+        fetch('/api/local-config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(r => r.json())
+        .then(result => {
+            if (result.success) {
+                const status = document.getElementById('settingsStatus');
+                status.className = 'settings-status ok';
+                status.textContent = '설정이 저장되었습니다!';
+                status.style.display = 'block';
+                btn.innerHTML = '&#10004; 저장 완료';
+                btn.style.background = '#16a34a';
+                btn.style.borderColor = '#16a34a';
+                setTimeout(() => {
+                    isSaving = false;
+                    closeSettings();
+                    loadPaths();
+                    loadGitInfo();
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                    btn.style.background = '';
+                    btn.style.borderColor = '';
+                }, 1000);
+            }
+        })
+        .catch(() => {
+            isSaving = false;
+            btn.disabled = false;
+            btn.textContent = originalText;
+            btn.style.background = '';
+            btn.style.borderColor = '';
+        });
+    }
+
+    let isSaving = false;
+
+    // --- Init ---
+    // Check if settings are configured, show modal if not
+    fetch('/api/local-config').then(r => r.json()).then(data => {
+        if (!data.uproject_path || !data.engine_root) {
+            openSettings();
+        }
+    });
+
+    // --- Load Paths ---
+    function loadPaths() {
+        fetch('/api/local-config').then(r => r.json()).then(data => {
+            const el = document.getElementById('pipelinePaths');
+            if (data.uproject_path || data.engine_root) {
+                const proj = data.uproject_path || '미설정';
+                const eng = data.engine_root || '미설정';
+                const git = data.git_repo || '미설정';
+                const out = data.output_dir || 'BuildCI/WindowBuildResult';
+                // title 속성 = 잘려도 마우스를 올리면 전체 경로가 보인다
+                const pathRow = (label, value) =>
+                    '<div class="path-item"><span class="path-label">' + label + '</span>' +
+                    '<span class="path-value" title="' + value.replace(/"/g, '&quot;') + '">' + value + '</span></div>';
+                // '폴더 열기' 는 상단 헤더에 항상 떠 있으므로 여기엔 두지 않는다
+                // (경로 패널은 창을 좁히면 아래로 내려가서 버튼 위치가 흔들림)
+                el.innerHTML = pathRow('Project', proj) + pathRow('Engine', eng) +
+                               pathRow('Git', git) + pathRow('Output', out);
+            } else {
+                el.innerHTML = '<div style="color: var(--accent-orange); font-size: 12px; padding: 8px 0;">⚠ 경로 미설정<br>우측 상단 ⚙ 설정</div>';
+            }
+        });
+    }
+
+    // --- Build Options 저장/복원 ---
+    function saveBuildOptions() {
+        const data = {
+            git_pull: document.getElementById('gitPull').checked,
+            clean_build: document.getElementById('cleanBuild').checked,
+            slack_notify: document.getElementById('slackNotify').checked,
+        };
+        fetch('/api/local-config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+    }
+
+    document.getElementById('gitPull').addEventListener('change', saveBuildOptions);
+    document.getElementById('cleanBuild').addEventListener('change', saveBuildOptions);
+    document.getElementById('slackNotify').addEventListener('change', saveBuildOptions);
+
+    function loadBuildOptions() {
+        fetch('/api/local-config').then(r => r.json()).then(data => {
+            if (data.git_pull !== undefined) document.getElementById('gitPull').checked = data.git_pull;
+            if (data.clean_build !== undefined) document.getElementById('cleanBuild').checked = data.clean_build;
+            if (data.slack_notify !== undefined) document.getElementById('slackNotify').checked = data.slack_notify;
+        });
+    }
+
+    // --- Load Branches ---
+    function loadBranches() {
+        fetch('/api/git-branches').then(r => r.json()).then(data => {
+            const sel = document.getElementById('buildBranch');
+            sel.innerHTML = '<option value="">현재 브랜치' + (data.current ? ' (' + data.current + ')' : '') + '</option>';
+
+            if (data.branches && data.branches.length > 0) {
+                const brGroup = document.createElement('optgroup');
+                brGroup.label = 'Branches';
+                data.branches.forEach(b => {
+                    const opt = document.createElement('option');
+                    opt.value = b;
+                    opt.textContent = b + (b === data.current ? ' ✓' : '');
+                    brGroup.appendChild(opt);
+                });
+                sel.appendChild(brGroup);
+            }
+
+            if (data.tags && data.tags.length > 0) {
+                const tgGroup = document.createElement('optgroup');
+                tgGroup.label = 'Tags';
+                data.tags.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t;
+                    opt.textContent = t;
+                    tgGroup.appendChild(opt);
+                });
+                sel.appendChild(tgGroup);
+            }
+        });
+    }
+
+    loadBranches();
+    loadBuildOptions();
+    loadPaths();
+    loadGitInfo();
+    loadHistory();
+    pollInterval = setInterval(pollStatus, 1000);
+</script>
+
+</body>
+</html>

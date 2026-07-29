@@ -1,0 +1,36 @@
+# === PC별 개인 설정 (자동 생성됨) ===
+BuildAutomation/configs/token.json
+BuildAutomation/configs/local_config.json
+
+# === 시크릿 (절대 커밋 금지) ===
+# Google OAuth 클라이언트 자격증명. Google Cloud Console 에서 받아 이 경로에 두면 된다.
+BuildAutomation/configs/credentials.json
+
+# === Claude Code 로컬 설정 ===
+# .claude/ 폴더는 올리되, 개인 정보는 settings에서 제거함
+.claude/settings.local.json
+
+# === Python 캐시 ===
+__pycache__/
+*.pyc
+
+# === 에디터 설정 ===
+.vscode/
+
+# === 빌드 결과 / 로그 ===
+BuildAutomation/logs/
+WindowBuildResult/
+NaviBuild.zip
+
+# === Python 가상환경 ===
+.venv/
+venv/
+env/
+
+# === OS / 에디터 잡파일 ===
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+
